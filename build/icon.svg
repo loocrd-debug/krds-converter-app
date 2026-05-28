@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- 배경 -->
+  <rect width="256" height="256" rx="48" fill="#083891"/>
+  <!-- 그라데이션 오버레이 -->
+  <rect width="256" height="256" rx="48" fill="url(#grad)" opacity="0.6"/>
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#256ef4"/>
+      <stop offset="100%" stop-color="#083891"/>
+    </linearGradient>
+  </defs>
+  <!-- BND 텍스트 -->
+  <text x="128" y="112" text-anchor="middle" 
+    font-family="Arial Black, Arial" font-weight="900" 
+    font-size="72" fill="white" letter-spacing="2">BND</text>
+  <!-- KRDS 하단 텍스트 -->
+  <text x="128" y="168" text-anchor="middle"
+    font-family="Arial, sans-serif" font-weight="600"
+    font-size="28" fill="rgba(255,255,255,0.85)" letter-spacing="4">KRDS</text>
+  <!-- 접근성 심볼 (작은 휠체어 심볼 대신 체크마크) -->
+  <circle cx="128" cy="210" r="16" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+  <text x="128" y="216" text-anchor="middle" font-size="16" fill="rgba(255,255,255,0.6)">✓</text>
+</svg>

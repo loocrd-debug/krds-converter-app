@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BND KRDS Converter</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','맑은 고딕',Arial,sans-serif;font-size:14px;
+  background:#f4f5f6;color:#1e2124;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.app-hd{background:#fff;border-bottom:1px solid #e6e8ea;padding:0 20px;height:48px;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;-webkit-app-region:drag}
+.app-hd h1{font-size:15px;font-weight:700;color:#083891}
+.app-hd h1 em{font-size:11px;background:#d8e5fd;color:#0b50d0;padding:2px 7px;
+  border-radius:20px;font-weight:500;margin-left:6px;font-style:normal;vertical-align:middle}
+.ver{font-size:11px;color:#8a949e;-webkit-app-region:no-drag}
+.bnd-logo{display:inline-block;background:linear-gradient(135deg,#256ef4,#0b50d0);
+  color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;
+  letter-spacing:.08em;margin-right:4px;vertical-align:middle}
+.tab-bar{background:#fff;border-bottom:1px solid #e6e8ea;display:flex;padding:0 20px;flex-shrink:0}
+.tb{padding:10px 16px;font-size:13px;font-weight:500;border:none;background:none;
+  cursor:pointer;color:#8a949e;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.tb.on{color:#0b50d0;border-bottom-color:#0b50d0}
+.tb:hover:not(.on){color:#33363d}
+
+/* ── 레이아웃: 단건 변환 탭은 좌우 2열 ── */
+.app-body{flex:1;overflow:hidden;display:flex}
+.panel{display:none;flex:1;overflow:hidden}
+.panel.on{display:flex}
+
+/* 단건 변환: 왼쪽(컨트롤) + 오른쪽(미리보기) */
+#p-single{flex-direction:row;gap:0}
+.ctrl-col{width:380px;min-width:320px;flex-shrink:0;overflow-y:auto;
+  padding:16px;display:flex;flex-direction:column;gap:12px;
+  border-right:1px solid #e6e8ea;background:#f4f5f6}
+.prev-col{flex:1;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+
+/* 배치/검사/피그마 탭: 단일 컬럼 */
+.panel-scroll{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+
+.card{background:#fff;border:1px solid #e6e8ea;border-radius:10px;padding:16px 18px}
+.ct{font-size:11px;font-weight:700;color:#8a949e;text-transform:uppercase;
+  letter-spacing:.05em;margin-bottom:10px}
+
+/* 드롭존 */
+.dz{border:2px dashed #cdd1d5;border-radius:8px;padding:28px 16px;
+  text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.dz:hover,.dz.over{border-color:#256ef4;background:#ecf2fe}
+.dz-icon{font-size:26px;margin-bottom:6px}
+.dz-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.dz-sub{font-size:11px;color:#8a949e}
+.fi{display:flex;align-items:center;gap:8px;padding:9px 11px;
+  background:#ecf2fe;border-radius:6px;border:1px solid #b1cefb;margin-top:8px}
+.fn{font-size:13px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsz{font-size:11px;color:#8a949e;white-space:nowrap}
+
+/* 옵션 */
+.og{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.oi{display:flex;align-items:flex-start;gap:7px;padding:8px 10px;
+  border:1px solid #e6e8ea;border-radius:7px;cursor:pointer}
+.oi:hover{background:#f4f5f6}
+.oi input{margin-top:2px;flex-shrink:0;cursor:pointer}
+.ol{font-size:12px;font-weight:500}.od{font-size:11px;color:#8a949e;margin-top:1px}
+
+/* 버튼 */
+.br{display:flex;gap:8px}
+.btn{padding:8px 16px;font-size:13px;font-weight:500;border-radius:6px;
+  border:1px solid #cdd1d5;background:#fff;color:#1e2124;cursor:pointer;
+  font-family:inherit;transition:all .12s}
+.btn:hover{background:#f4f5f6}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:#256ef4;color:#fff;border-color:#256ef4}
+.btn-p:hover:not(:disabled){background:#0b50d0}
+.btn-s{color:#256ef4;border-color:#256ef4}.btn-s:hover{background:#ecf2fe}
+.btn-r{color:#de3412;border-color:#de3412}
+.btn-full{width:100%;justify-content:center}
+
+/* ── 미리보기 패널 (오른쪽 전체) ── */
+.prev-hd{padding:12px 16px;border-bottom:1px solid #e6e8ea;display:flex;
+  align-items:center;justify-content:space-between;flex-shrink:0;background:#fff}
+.prev-hd-title{font-size:13px;font-weight:600;color:#33363d}
+.prev-hd-sub{font-size:11px;color:#8a949e}
+.prev-tabs{display:flex;border-bottom:1px solid #e6e8ea;flex-shrink:0;background:#fafafa}
+.ptb{padding:8px 16px;font-size:12px;font-weight:500;border:none;
+  background:none;cursor:pointer;color:#8a949e;border-bottom:2px solid transparent;font-family:inherit}
+.ptb.on{color:#0b50d0;border-bottom-color:#0b50d0}
+.prev-content{flex:1;overflow-y:auto;padding:0}
+
+/* 미리보기 상태 */
+.prev-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;color:#8a949e;gap:8px}
+.prev-empty-icon{font-size:40px;opacity:.3}
+.prev-empty-txt{font-size:13px}
+
+/* 코드 뷰 */
+.prev-frame{width:100%;height:100%;border:none;background:#fff}
+.code-view{font-family:Consolas,'Courier New',monospace;font-size:11.5px;
+  padding:16px;line-height:1.6;white-space:pre-wrap;word-break:break-all;
+  color:#2d3748;height:100%;overflow-y:auto}
+.code-view.before{background:#fff8f8}
+.code-view.after{background:#f0fff4}
+
+/* 저장 바 */
+.save-bar{padding:10px 14px;border-top:1px solid #e6e8ea;display:flex;
+  gap:8px;background:#fff;flex-shrink:0}
+
+/* 배치 */
+.bl{list-style:none;max-height:180px;overflow-y:auto;border:1px solid #e6e8ea;border-radius:7px}
+.bi{display:flex;align-items:center;gap:8px;padding:7px 10px;
+  border-bottom:1px solid #e6e8ea;font-size:12px}
+.bi:last-child{border:none}
+.bs{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.bw{background:#cdd1d5}.bok{background:#228738}.bfl{background:#de3412}
+.brun{background:#256ef4;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.pb2{height:7px;background:#e6e8ea;border-radius:4px;overflow:hidden;margin-bottom:6px}
+.pf{height:100%;background:#256ef4;border-radius:4px;transition:width .2s;width:0}
+.pt{font-size:11px;color:#8a949e;display:flex;justify-content:space-between}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.si{background:#f4f5f6;border-radius:7px;padding:10px;text-align:center}
+.sn{font-size:20px;font-weight:700}.sl{font-size:11px;color:#8a949e;margin-top:2px}
+
+/* 검사 */
+.cl{list-style:none}
+.ci{display:flex;justify-content:space-between;align-items:center;
+  padding:7px 0;border-bottom:1px solid #e6e8ea;font-size:13px}
+.ci:last-child{border:none}
+.cat{font-size:10px;color:#8a949e;background:#f4f5f6;padding:1px 6px;border-radius:20px;margin-right:6px}
+.pill{font-size:11px;font-weight:500;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.pp{background:#d8eedd;color:#285d33}.pf2{background:#fcdfd9;color:#8a240f}.pw{background:#fff3db;color:#614100}
+.sb{height:6px;background:#e6e8ea;border-radius:3px;overflow:hidden;margin:6px 0 10px}
+.sf{height:100%;border-radius:3px;background:#228738;transition:width .4s}
+.ta{width:100%;height:150px;font-family:Consolas,'Courier New',monospace;
+  font-size:11.5px;padding:9px 10px;border:1px solid #cdd1d5;border-radius:7px;resize:vertical;line-height:1.6}
+.ta:focus{outline:none;border-color:#256ef4}
+
+/* Figma */
+.fig-row{display:flex;gap:8px;align-items:center}
+.fig-inp{flex:1;padding:8px 10px;border:1px solid #cdd1d5;border-radius:7px;font-size:13px;font-family:inherit}
+.fig-inp:focus{outline:none;border-color:#256ef4}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px;margin-top:8px}
+.cc{background:#f4f5f6;border:1px solid #e6e8ea;border-radius:6px;padding:9px 11px;font-size:12px}
+.cn{font-weight:500;margin-bottom:2px}.cls{font-family:Consolas,monospace;font-size:11px;color:#256ef4}
+
+
+/* Figma 검사 결과 */
+.chk-item{display:flex;justify-content:space-between;align-items:flex-start;
+  padding:8px 0;border-bottom:1px solid #f4f5f6;font-size:13px;gap:8px}
+.chk-item:last-child{border:none}
+.chk-label{flex:1;line-height:1.5}
+.chk-sub{font-size:11px;color:#8a949e;margin-top:2px}
+.chk-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;
+  white-space:nowrap;flex-shrink:0}
+.badge-pass{background:#d8eedd;color:#285d33}
+.badge-fail{background:#fcdfd9;color:#8a240f}
+.badge-warn{background:#fff3db;color:#614100}
+.badge-na{background:#f4f5f6;color:#8a949e}
+.cat-score{font-size:11px;color:#8a949e}
+.summary-box{background:#f4f5f6;border-radius:8px;padding:10px;text-align:center}
+.summary-num{font-size:20px;font-weight:700}
+.summary-lbl{font-size:11px;color:#8a949e;margin-top:2px}
+
+/* 접근성 리포트 */
+.rpt-score-wrap{display:flex;align-items:center;gap:20px;background:#fff;
+  border-radius:10px;padding:16px 20px;margin-bottom:14px;border:1px solid #e6e8ea}
+.rpt-score-num{font-size:52px;font-weight:800;line-height:1;min-width:70px;text-align:center}
+.rpt-score-bar-wrap{flex:1}
+.rpt-score-bar{height:10px;background:#e6e8ea;border-radius:5px;overflow:hidden;margin:6px 0}
+.rpt-score-fill{height:100%;border-radius:5px;transition:width .5s}
+.rpt-meta{font-size:11px;color:#8a949e;margin-top:4px}
+.rpt-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.rpt-stat{background:#fff;border:1px solid #e6e8ea;border-radius:8px;padding:12px;text-align:center}
+.rpt-stat-n{font-size:24px;font-weight:700}
+.rpt-stat-l{font-size:11px;color:#8a949e;margin-top:2px}
+.rpt-cat-title{font-size:11px;font-weight:700;color:#8a949e;text-transform:uppercase;
+  letter-spacing:.05em;margin:12px 0 6px;padding-left:2px;display:flex;justify-content:space-between}
+.rpt-item{display:flex;justify-content:space-between;align-items:center;
+  background:#fff;border:1px solid #e6e8ea;border-radius:7px;
+  padding:9px 12px;margin-bottom:5px;font-size:12px;gap:8px}
+.rpt-item-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.rpt-item-label{line-height:1.4;flex:1}
+.rpt-item-wcag{font-size:10px;color:#8a949e;margin-top:1px}
+.rpt-badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.rpt-improved{background:#d8eedd;color:#285d33}
+.rpt-already{background:#ecf2fe;color:#0b50d0}
+.rpt-notfixed{background:#fcdfd9;color:#8a240f}
+
+/* 디버그/토스트 */
+#dbg{position:fixed;bottom:0;left:0;right:0;background:#1e2124;color:#a8e6cf;
+  font-family:Consolas,monospace;font-size:11px;padding:6px 12px;max-height:100px;
+  overflow-y:auto;z-index:8888;display:none}
+#toast{position:fixed;bottom:20px;right:20px;background:#33363d;color:#fff;
+  padding:9px 16px;border-radius:7px;font-size:13px;opacity:0;
+  pointer-events:none;transition:opacity .2s;z-index:9999}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="app-hd">
+  <h1><span class="bnd-logo">BND</span> KRDS Converter <em>v1.5.0</em></h1>
+  <span class="ver" id="app-ver">KRDS_v1.0.0 Figma 기반</span>
+</div>
+
+<div class="tab-bar">
+  <button class="tb on" id="tb-single">단건 변환</button>
+  <button class="tb"    id="tb-batch">배치 변환</button>
+  <button class="tb"    id="tb-check">준수 검사</button>
+  <button class="tb"    id="tb-figma">Figma KRDS 검사</button>
+</div>
+
+<div class="app-body">
+
+  <!-- ── 단건 변환: 2열 레이아웃 ── -->
+  <div class="panel on" id="p-single">
+
+    <!-- 왼쪽: 컨트롤 -->
+    <div class="ctrl-col">
+      <div class="card">
+        <div class="ct">HTML 파일 선택</div>
+        <div class="dz" id="dz">
+          <div class="dz-icon">📄</div>
+          <div class="dz-title">드래그하거나 클릭하여 선택</div>
+          <div class="dz-sub">.html / .htm 지원</div>
+        </div>
+        <div id="fi" style="display:none">
+          <div class="fi">
+            <span>📄</span>
+            <span class="fn" id="fn"></span>
+            <span class="fsz" id="fsz"></span>
+            <button class="btn btn-r" style="padding:3px 8px;font-size:11px" id="btn-clr">×</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">변환 옵션</div>
+        <div style="font-size:11px;color:#256ef4;background:#ecf2fe;padding:7px 10px;border-radius:6px;margin-bottom:10px;line-height:1.5">
+          ✅ v1.3.0 — KRDS 변환 + WCAG 2.1 AA 완전 준수 + 스크린리더 최적화
+        </div>
+        <div class="og">
+          <label class="oi"><input type="checkbox" id="o-skip" checked>
+            <div><div class="ol">건너뛰기 링크</div><div class="od">본문 바로가기 (필수)</div></div></label>
+          <label class="oi"><input type="checkbox" id="o-masthead" checked>
+            <div><div class="ol">공식 배너</div><div class="od">전자정부 배너 (필수)</div></div></label>
+          <label class="oi"><input type="checkbox" id="o-a11y" checked>
+            <div><div class="ol">접근성 개선</div><div class="od">alt·aria·caption·scope</div></div></label>
+          <label class="oi"><input type="checkbox" id="o-font">
+            <div><div class="ol">KRDS 폰트 적용</div><div class="od">PretendardGOV (선택)</div></div></label>
+          <label class="oi"><input type="checkbox" id="o-footer">
+            <div><div class="ol">푸터 변환</div><div class="od">krds-footer</div></div></label>
+          <label class="oi"><input type="checkbox" id="o-bc">
+            <div><div class="ol">브레드크럼</div><div class="od">krds-breadcrumb</div></div></label>
+        </div>
+      </div>
+
+      <button class="btn btn-p btn-full" id="btn-conv">⚡ KRDS 변환 실행</button>
+    </div>
+
+    <!-- 오른쪽: 미리보기 -->
+    <div class="prev-col">
+      <!-- 변환 전 상태 -->
+      <div id="prev-empty" class="prev-empty" style="height:100%">
+        <div class="prev-empty-icon">🔄</div>
+        <div class="prev-empty-txt">파일을 선택하고 변환을 실행하면<br>결과가 여기에 표시됩니다</div>
+      </div>
+
+      <!-- 변환 후 -->
+      <div id="prev-result" style="display:none;flex-direction:column;height:100%">
+        <div class="prev-hd">
+          <div>
+            <div class="prev-hd-title">변환 완료</div>
+            <div class="prev-hd-sub" id="prev-stat"></div>
+          </div>
+          <div class="br">
+            <button class="btn btn-p" id="btn-save">💾 저장</button>
+            <button class="btn btn-s" id="btn-tochk">✅ 준수 검사</button>
+          </div>
+        </div>
+                <div class="prev-tabs">
+          <button class="ptb on" id="ptb-after">🖥 변환 후 화면</button>
+          <button class="ptb"    id="ptb-before">🖥 변환 전 화면</button>
+          <button class="ptb"    id="ptb-report">📊 접근성 리포트</button>
+          <button class="ptb"    id="ptb-code-a">📄 변환 후 코드</button>
+          <button class="ptb"    id="ptb-code-b">📄 변환 전 코드</button>
+        </div>
+        <div class="prev-content">
+          <iframe id="pre-a" class="prev-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+          <iframe id="pre-b" class="prev-frame" style="display:none" sandbox="allow-scripts allow-same-origin"></iframe>
+          <div id="report-panel" style="display:none;height:100%;overflow-y:auto;padding:16px;background:#f8f9fa"></div>
+          <div class="code-view after"  id="code-a" style="display:none"></div>
+          <div class="code-view before" id="code-b" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 배치 변환 ── -->
+  <div class="panel" id="p-batch">
+    <div class="panel-scroll">
+      <div class="card">
+        <div class="ct">입력 폴더</div>
+        <div class="dz" id="dz-b" style="cursor:pointer">
+          <div class="dz-icon">📁</div>
+          <div class="dz-title">클릭하여 폴더 선택</div>
+          <div class="dz-sub">내부 HTML 파일 전체 탐색</div>
+        </div>
+        <div id="fol-info" style="display:none;margin-top:8px">
+          <div class="fi"><span>📁</span>
+            <span class="fn" id="fol-name"></span>
+            <span class="fsz" id="fol-cnt"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="batch-list-card" style="display:none">
+        <div class="ct">발견된 파일</div>
+        <ul class="bl" id="batch-list"></ul>
+      </div>
+      <div class="card">
+        <div class="ct">출력 폴더</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+          <span style="flex:1;font-size:12px;color:#8a949e" id="out-txt">출력 폴더를 선택하세요</span>
+          <button class="btn" id="btn-outf">폴더 선택</button>
+        </div>
+        <div class="br">
+          <button class="btn btn-p" id="btn-batch" disabled>배치 변환 시작</button>
+          <button class="btn btn-r" id="btn-bcancel" style="display:none">취소</button>
+        </div>
+      </div>
+      <div class="card" id="prog-card" style="display:none">
+        <div class="ct">진행 상황</div>
+        <div class="pb2"><div class="pf" id="pf"></div></div>
+        <div class="pt"><span id="pc2">0/0</span><span id="pp">0%</span></div>
+        <div style="font-size:12px;color:#8a949e;margin-top:5px" id="pfile">준비 중...</div>
+      </div>
+      <div class="card" id="res-card" style="display:none">
+        <div class="ct">변환 결과</div>
+        <div class="sg">
+          <div class="si"><div class="sn" style="color:#0b50d0" id="r-tot">0</div><div class="sl">전체</div></div>
+          <div class="si"><div class="sn" style="color:#228738" id="r-ok">0</div><div class="sl">성공</div></div>
+          <div class="si"><div class="sn" style="color:#de3412" id="r-fail">0</div><div class="sl">실패</div></div>
+        </div>
+        <button class="btn btn-s" id="btn-opout">결과 폴더 열기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 준수 검사 ── -->
+  <div class="panel" id="p-check">
+    <div class="panel-scroll">
+      <div class="card">
+        <div class="ct">검사할 HTML 코드</div>
+        <textarea class="ta" id="chk-ta" placeholder="HTML 코드를 붙여넣으세요..."></textarea>
+        <div class="br" style="margin-top:10px">
+          <button class="btn btn-p" id="btn-chk">KRDS 준수 검사 (22항목)</button>
+          <button class="btn"       id="btn-chkclr">지우기</button>
+        </div>
+      </div>
+      <div class="card" id="chk-res" style="display:none">
+        <div class="ct">검사 결과</div>
+        <div class="sg">
+          <div class="si"><div class="sn" style="color:#0b50d0" id="c-tot">0</div><div class="sl">전체</div></div>
+          <div class="si"><div class="sn" style="color:#228738" id="c-pass">0</div><div class="sl">통과</div></div>
+          <div class="si"><div class="sn" style="color:#0b50d0" id="c-score">0%</div><div class="sl">점수</div></div>
+        </div>
+        <div class="sb"><div class="sf" id="c-fill"></div></div>
+        <ul class="cl" id="chk-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Figma KRDS 검사 ── -->
+  <div class="panel" id="p-figma">
+    <div class="panel-scroll">
+
+      <!-- 입력 영역 -->
+      <div class="card">
+        <div class="ct">Figma 파일 KRDS 준수 검사</div>
+        <div style="font-size:12px;color:#33363d;margin-bottom:12px;line-height:1.7">
+          작업한 Figma 파일이 <b>KRDS(대한민국 디자인 시스템)</b> 기준을 얼마나 준수했는지 검사합니다.<br>
+          컴포넌트명 · 색상 · 폰트 · 구조 항목을 자동으로 분석합니다.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="fig-row">
+            <input class="fig-inp" id="fig-token" type="password" placeholder="Figma Access Token (figd_...)">
+          </div>
+          <div class="fig-row">
+            <input class="fig-inp" id="fig-url" type="text" placeholder="Figma 파일 URL  예) https://www.figma.com/design/XXXXX/..." style="flex:1">
+            <button class="btn btn-p" id="btn-fig">🔍 KRDS 검사</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#8a949e;margin-top:8px;line-height:1.6">
+          💡 Figma → 공유 → 링크 복사 후 붙여넣기 |
+          Access Token: <a href="https://www.figma.com/settings" target="_blank" style="color:#256ef4">figma.com/settings</a> → Personal access tokens
+        </div>
+      </div>
+
+      <!-- 로딩 -->
+      <div class="card" id="fig-loading" style="display:none">
+        <div style="text-align:center;padding:20px;color:#8a949e">
+          <div style="font-size:24px;margin-bottom:8px">⏳</div>
+          <div id="fig-loading-txt">Figma 파일 불러오는 중...</div>
+        </div>
+      </div>
+
+      <!-- 요약 스코어카드 -->
+      <div class="card" id="fig-score-card" style="display:none">
+        <div class="ct">검사 결과 요약</div>
+        <div style="display:flex;align-items:center;gap:20px;margin-bottom:14px">
+          <div style="text-align:center">
+            <div id="fig-score-num" style="font-size:48px;font-weight:700;color:#0b50d0;line-height:1">0</div>
+            <div style="font-size:12px;color:#8a949e;margin-top:2px">종합 점수</div>
+          </div>
+          <div style="flex:1">
+            <div class="sb"><div class="sf" id="fig-score-bar"></div></div>
+            <div id="fig-file-name" style="font-size:13px;font-weight:500;margin-top:6px"></div>
+            <div id="fig-file-meta" style="font-size:11px;color:#8a949e;margin-top:2px"></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" id="fig-summary-grid"></div>
+      </div>
+
+      <!-- 카테고리별 상세 결과 -->
+      <div id="fig-detail-cards"></div>
+
+    </div>
+  </div>
+
+</div>
+
+<div id="dbg"></div>
+<div id="toast"></div>
+<script src="./pages/app.js"></script>
+</body>
+</html>
